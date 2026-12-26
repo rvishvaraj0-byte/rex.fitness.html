@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REK FITNESS</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Mukta+Malar:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--card:#161214;--red:#e10f21;--text:#f7f2f2;--dim:#b5a9ab}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Mukta Malar",sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:4px solid var(--red)}
+h1,h2{font-family:Anton,"Mukta Malar",sans-serif;font-weight:400;margin:0 0 8px}h1{font-size:2rem;margin:0;font-style:italic}h1 span{color:var(--red)}
+main{max-width:960px;margin:auto;padding:16px}
+#auth,.stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+.stats{grid-template-columns:repeat(auto-fit,minmax(100px,1fr));margin-bottom:14px}
+.card,.stats div{background:var(--card);border-radius:6px;padding:16px;margin-bottom:12px;animation:in .25s ease-out;overflow-wrap:anywhere}
+.stats div{margin:0;border-left:4px solid var(--red)}.stats b{display:block;font:2rem Anton}
+input,textarea,select,button,.btn{font:inherit;width:100%;padding:10px;margin:5px 0;border-radius:4px;border:1px solid #4a3c3f;background:#000;color:var(--text)}
+button,.btn{display:block;background:var(--red);border-color:var(--red);font-weight:700;cursor:pointer;text-align:center;text-decoration:none;transition:filter .2s}
+button:hover,.btn:hover{filter:brightness(1.2)}button:disabled{opacity:.5}.ghost{background:none}
+:focus-visible{outline:3px solid #fff}
+nav,.row{display:flex;gap:6px;flex-wrap:wrap}nav button,.row button{flex:1;width:auto}
+label{display:block;color:var(--dim)}#msg{text-align:center;margin:8px;min-height:1.5em;color:#ffb3b9}
+.tag{display:inline-block;padding:2px 10px;border-radius:20px;font-weight:700;background:#8a6100}
+.tag.paid,.tag.confirmed,.tag.approved{background:#11733b}.tag.overdue,.tag.rejected,.tag.inactive{background:var(--red)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>REK <span>FITNESS</span></h1><button id="logout" hidden>Logout / வெளியேறு</button></header>
+<p id="msg" role="status"></p>
+<main>
+<section id="auth" hidden>
+  <form id="loginForm" class="card">
+    <h2>Login / உள்நுழை</h2>
+    <input name="email" type="email" placeholder="Email" required>
+    <input name="password" type="password" placeholder="Password" required>
+    <button>Login</button>
+    <button type="button" id="forgot" class="ghost">Reset password</button>
+  </form>
+  <form id="regForm" class="card">
+    <h2>Join now / புதிய உறுப்பினர்</h2>
+    <input name="name" placeholder="Full name / பெயர்" maxlength="80" required>
+    <input name="mobile" type="tel" pattern="[0-9]{10}" placeholder="10-digit mobile" required>
+    <input name="email" type="email" placeholder="Email" required class="acct">
+    <textarea name="address" placeholder="Address / முகவரி" maxlength="300" required></textarea>
+    <input name="regNo" placeholder="Registration number" maxlength="30" required>
+    <label>Registration proof (JPG, PNG, WEBP or PDF, under 5 MB)
+      <input name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
+    <label>Joining date<input name="joinDate" type="date" required></label>
+    <input name="password" type="password" minlength="8" placeholder="Create password (8+)" required class="acct">
+    <button>Register</button>
+  </form>
+</section>
+
+<section id="member" hidden></section>
+
+<section id="admin" hidden>
+  <nav><button data-tab="members">Members / உறுப்பினர்</button><button data-tab="payments">Payments / கட்டணம்</button><button data-tab="settings">Settings</button></nav>
+  <div id="stats" class="stats"></div>
+  <div data-panel="members">
+    <input id="search" placeholder="Search name or registration number">
+    <select id="filter"><option value="all">All members</option><option value="active">Active</option><option value="pending">Pending</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option><option value="overdue">Overdue</option></select>
+    <div id="memberList"></div>
+  </div>
+  <div data-panel="payments" hidden><div id="payList"></div><h2>Monthly income / வருமானம்</h2><div id="income" class="card"></div></div>
+  <div data-panel="settings" hidden>
+    <form id="settingsForm" class="card"><h2>Fee and payment link</h2>
+      <label>Monthly fee (₹)<input name="fee" type="number" min="1" required></label>
+      <label>Payment link<input name="link" type="url" pattern="https://.*" required></label><button>Save</button></form>
+    <form id="noteForm" class="card"><h2>Send notification</h2>
+      <select name="to" id="noteTo"></select>
+      <input name="title" placeholder="Title" maxlength="80" required>
+      <textarea name="body" placeholder="Message" maxlength="300" required></textarea><button>Send</button></form>
+  </div>
+</section>
+</main>
+<script>
+// Paste values from Firebase console > Project settings
+self.firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.firebasestorage.app",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+self.vapidKey = "YOUR_WEB_PUSH_PUBLIC_KEY"; // Cloud Messaging > Web Push certificates
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, updateDoc, addDoc, getDocs, runTransaction, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getBlob } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-storage.js";
+import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-messaging.js";
+
+const app = initializeApp(self.firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app), storage = getStorage(app);
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+const say = t => $("#msg").textContent = t;
+const run = async fn => { try { say("Please wait…"); await fn(); say("Done ✔"); } catch (e) { console.error(e); say(e.message); } };
+const tag = s => `<span class="tag ${s}">${s}</span>`;
+const feeState = m => !m.dueDate ? "pending" : m.dueDate < today() ? "overdue" : m.lastPaid && m.dueDate > today() ? "paid" : "unpaid";
+const nextMonth = (date, day) => {
+  const [y, m] = date.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(day, last))).toISOString().slice(0, 10);
+};
+let user, isAdmin, me, settings = {}, members = [], payments = [], notes = [], subs = [], busy = false, token;
+
+onAuthStateChanged(auth, async u => {
+  subs.forEach(f => f()); subs = []; user = u; me = undefined; members = []; payments = []; notes = []; token = null;
+  isAdmin = u ? (await u.getIdTokenResult(true)).claims.admin === true : false;
+  $("#logout").hidden = !u;
+  if (u) {
+    const watch = (q, fn) => subs.push(onSnapshot(q, s => { fn(s); render(); }, e => say(e.message)));
+    const list = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
+    watch(doc(db, "settings", "gym"), s => {
+      settings = s.data() || {};
+      const f = $("#settingsForm"); f.fee.value = settings.fee || ""; f.link.value = settings.link || "";
+    });
+    if (isAdmin) {
+      watch(collection(db, "members"), s => members = list(s));
+      watch(collection(db, "payments"), s => payments = list(s));
+    } else {
+      const mine = c => query(collection(db, c), where("uid", "==", u.uid));
+      watch(doc(db, "members", u.uid), s => me = s.exists() ? s.data() : null);
+      watch(mine("payments"), s => payments = list(s));
+      watch(mine("notifications"), s => notes = list(s));
+    }
+  }
+  render();
+});
+
+function render() {
+  if (busy) return;
+  const registering = user && !isAdmin && me === null; // account exists but details not saved
+  $("#auth").hidden = !!user && !registering;
+  $("#loginForm").hidden = registering;
+  document.querySelectorAll(".acct").forEach(el => { el.hidden = registering; el.disabled = registering; });
+  $("#admin").hidden = !(user && isAdmin);
+  $("#member").hidden = !(user && !isAdmin && me);
+  if (user && isAdmin) renderAdmin(); else if (me) renderMember();
+}
+
+function renderMember() {
+  const head = `<div class="card"><h2>${esc(me.name)}</h2><p>Registration no: <b>${esc(me.regNo)}</b><br>Proof: ${me.status === "pending" ? "Awaiting verification" : me.status === "approved" ? "Verified" : "Not accepted"}<br>Membership: ${tag(me.status === "approved" && !me.active ? "inactive" : me.status)}</p></div>`;
+  if (me.status !== "approved" || !me.active) {
+    $("#member").innerHTML = head + `<p class="card">${me.status === "pending" ? "Pending Approval. The owner is checking your details." : "Please contact the gym owner."}</p>`;
+    return;
+  }
+  const current = payments.find(p => p.cycle === me.dueDate);
+  const canPay = settings.fee && settings.link?.startsWith("https://") && current?.status !== "pending";
+  $("#member").innerHTML = head + `<div class="card"><h2>Monthly fee ₹${esc(settings.fee || "-")}</h2>
+  <p>${tag(current?.status === "pending" ? "Pending Verification" : feeState(me))}<br>Next payment: <b>${esc(me.dueDate)}</b><br>Last payment: ${esc(me.lastPaid || "None")}</p>
+  ${canPay ? `<a class="btn" href="${esc(settings.link)}" target="_blank" rel="noopener">Pay Fees / கட்டணம் செலுத்து</a>
+  <form id="refForm"><input name="ref" placeholder="Transaction ID / reference no" minlength="6" maxlength="50" required><button>Submit for verification</button></form>` : ""}
+  <button id="push" class="ghost">Enable push reminders</button></div>
+  <div class="card"><h2>Notifications / அறிவிப்புகள்</h2>${[...notes].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).slice(0, 15).map(n => `<p><b>${esc(n.title)}</b><br>${esc(n.body)}</p>`).join("") || "No notifications yet."}</div>
+  <div class="card"><h2>Payment history</h2>${[...payments].sort((a, b) => b.cycle.localeCompare(a.cycle)).map(p => `<p>${esc(p.cycle)} · ₹${esc(p.amount)} · ${esc(p.ref)} ${tag(p.status)}</p>`).join("") || "No payments yet."}</div>`;
+}
+
+function renderAdmin() {
+  const ok = members.filter(m => m.status === "approved" && m.active);
+  const count = s => ok.filter(m => feeState(m) === s).length;
+  $("#stats").innerHTML = [["Total", members.length], ["Active", ok.length], ["Pending", members.filter(m => m.status === "pending").length], ["Paid", count("paid")], ["Unpaid", count("unpaid") + count("overdue")], ["Overdue", count("overdue")]].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join("");
+  const q = $("#search").value.toLowerCase(), f = $("#filter").value;
+  const match = m => f === "all" || (f === "pending" ? m.status === "pending" : ok.includes(m) && (f === "active" || (f === "unpaid" ? feeState(m) !== "paid" : feeState(m) === f)));
+  $("#memberList").innerHTML = members.filter(m => match(m) && `${m.name} ${m.regNo}`.toLowerCase().includes(q)).map(m => `<div class="card" data-id="${esc(m.id)}">
+    <b>${esc(m.name)}</b> (${esc(m.regNo)}) ${tag(m.status === "approved" && !m.active ? "inactive" : m.status)} ${m.status === "approved" ? tag(feeState(m)) : ""}
+    <div>${esc(m.mobile)} · ${esc(m.email)}<br>${esc(m.address)}<br>Joined ${esc(m.joinDate)} · Due ${esc(m.dueDate || "-")}</div>
+    <div class="row"><button data-act="proof" class="ghost">View proof</button><button data-act="edit" class="ghost">Edit</button>
+    ${m.status !== "approved" ? `<button data-act="approve">Approve</button>` : `<button data-act="toggle" class="ghost">${m.active ? "Deactivate" : "Activate"}</button>`}
+    ${m.status === "pending" ? `<button data-act="reject" class="ghost">Reject</button>` : ""}</div></div>`).join("") || "<p>No members here.</p>";
+  $("#payList").innerHTML = payments.filter(p => p.status === "pending").map(p => `<div class="card" data-id="${esc(p.id)}"><b>${esc(p.name)}</b> (${esc(p.regNo)})<br>₹${esc(p.amount)} for ${esc(p.cycle)}<br>Ref: ${esc(p.ref)}<div class="row"><button data-act="confirm">Confirm</button><button data-act="deny" class="ghost">Reject</button></div></div>`).join("") || "<p>No payments waiting.</p>";
+  const inc = {};
+  payments.filter(p => p.status === "confirmed" && p.confirmedAt).forEach(p => { const k = p.confirmedAt.toDate().toISOString().slice(0, 7); inc[k] = (inc[k] || 0) + p.amount; });
+  $("#income").innerHTML = Object.keys(inc).sort().reverse().map(k => `<p>${k}: <b>₹${inc[k]}</b></p>`).join("") || "No confirmed payments yet.";
+  const sel = $("#noteTo"), keep = sel.value;
+  sel.innerHTML = `<option value="all">All active members</option>` + ok.map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.regNo)})</option>`).join("");
+  sel.value = keep || "all";
+}
+
+$("#regForm").onsubmit = e => {
+  e.preventDefault();
+  const f = e.target, v = Object.fromEntries(new FormData(f)), file = f.proof.files[0];
+  run(async () => {
+    if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type) || file.size >= 5 * 1024 * 1024) throw Error("Proof must be an image or PDF under 5 MB.");
+    busy = true; f.querySelector("button:last-child").disabled = true;
+    try {
+      const u = auth.currentUser || (await createUserWithEmailAndPassword(auth, v.email, v.password)).user;
+      const path = `proofs/${u.uid}`;
+      await uploadBytes(ref(storage, path), file, { contentType: file.type });
+      await setDoc(doc(db, "members", u.uid), { name: v.name.trim(), mobile: v.mobile, email: u.email, address: v.address.trim(), regNo: v.regNo.trim(), joinDate: v.joinDate, proofPath: path, status: "pending", active: false, createdAt: serverTimestamp() });
+      f.reset();
+    } finally { busy = false; f.querySelector("button:last-child").disabled = false; render(); }
+  });
+};
+$("#loginForm").onsubmit = e => { e.preventDefault(); const f = e.target; run(() => signInWithEmailAndPassword(auth, f.email.value, f.password.value)); };
+$("#forgot").onclick = () => run(() => sendPasswordResetEmail(auth, $("#loginForm").email.value));
+$("#logout").onclick = () => run(async () => {
+  if (token) await updateDoc(doc(db, "members", user.uid), { tokens: arrayRemove(token) });
+  await signOut(auth);
+});
+
+$("#member").addEventListener("submit", e => {
+  e.preventDefault();
+  const reference = e.target.ref.value.trim();
+  run(() => setDoc(doc(db, "payments", `${user.uid}_${me.dueDate}`), { uid: user.uid, name: me.name, regNo: me.regNo, ref: reference, amount: settings.fee, cycle: me.dueDate, status: "pending", createdAt: serverTimestamp() }));
+});
+$("#member").addEventListener("click", e => {
+  if (e.target.id !== "push") return;
+  run(async () => {
+    if (!await isSupported()) throw Error("This browser does not support push. On iPhone, add the site to your Home Screen first.");
+    if (await Notification.requestPermission() !== "granted") throw Error("Notification permission was not given.");
+    const reg = await navigator.serviceWorker.register("/firebase-messaging-sw.js?c=" + encodeURIComponent(JSON.stringify(self.firebaseConfig)));
+    token = await getToken(getMessaging(app), { vapidKey: self.vapidKey, serviceWorkerRegistration: reg });
+    await updateDoc(doc(db, "members", user.uid), { tokens: arrayUnion(token) });
+  });
+});
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== b.dataset.tab));
+$("#search").oninput = $("#filter").onchange = render;
+
+$("#admin").addEventListener("click", e => {
+  const act = e.target.dataset.act; if (!act) return;
+  const id = e.target.closest("[data-id]").dataset.id;
+  const m = members.find(x => x.id === id), mref = doc(db, "members", id), pref = doc(db, "payments", id);
+  run(async () => {
+    if (act === "proof") {
+      const w = window.open(); // opened before await so it isn't blocked
+      const blob = await getBlob(ref(storage, m.proofPath));
+      w.location = URL.createObjectURL(blob);
+    } else if (act === "approve") {
+      const regNo = prompt("Confirm or assign registration number", m.regNo)?.trim();
+      if (!regNo) return;
+      const same = await getDocs(query(collection(db, "members"), where("regNo", "==", regNo)));
+      if (same.docs.some(d => d.id !== id)) throw Error("That registration number is already used.");
+      const due = prompt("First payment due date (YYYY-MM-DD)", m.joinDate);
+      if (!/^\d{4}-\d\d-\d\d$/.test(due || "")) return;
+      await updateDoc(mref, { regNo, status: "approved", active: true, dueDate: due, billingDay: +due.slice(8) });
+    } else if (act === "reject") await updateDoc(mref, { status: "rejected", active: false });
+    else if (act === "toggle") await updateDoc(mref, { active: !m.active });
+    else if (act === "edit") {
+      const data = {};
+      for (const k of ["name", "mobile", "address", "regNo", ...(m.dueDate ? ["dueDate"] : [])]) {
+        const v = prompt(k, m[k]); if (v === null) return; data[k] = v.trim();
+      }
+      if (data.dueDate) {
+        if (!/^\d{4}-\d\d-\d\d$/.test(data.dueDate)) throw Error("Use YYYY-MM-DD for the date.");
+        if (data.dueDate !== m.dueDate) data.billingDay = +data.dueDate.slice(8);
+      }
+      const same = await getDocs(query(collection(db, "members"), where("regNo", "==", data.regNo)));
+      if (same.docs.some(d => d.id !== id)) throw Error("That registration number is already used.");
+      await updateDoc(mref, data);
+    } else if (act === "deny") await updateDoc(pref, { status: "rejected" });
+    else if (act === "confirm") {
+      if (!confirm("Have you checked that this money reached your account?")) return;
+      await runTransaction(db, async t => {
+        const p = (await t.get(pref)).data(), ur = doc(db, "members", p.uid), u = (await t.get(ur)).data();
+        if (p.status !== "pending" || u.dueDate !== p.cycle) throw Error("Already handled, or the due date changed. Reject and ask the member to resubmit.");
+        t.update(pref, { status: "confirmed", confirmedAt: serverTimestamp() });
+        t.update(ur, { lastPaid: today(), dueDate: nextMonth(p.cycle, u.billingDay) });
+      });
+    }
+  });
+});
+$("#settingsForm").onsubmit = e => { e.preventDefault(); const f = e.target; run(() => setDoc(doc(db, "settings", "gym"), { fee: +f.fee.value, link: f.link.value })); };
+$("#noteForm").onsubmit = e => {
+  e.preventDefault();
+  const f = e.target, to = f.to.value;
+  run(async () => {
+    const ids = to === "all" ? members.filter(m => m.status === "approved" && m.active).map(m => m.id) : [to];
+    await Promise.all(ids.map(uid => addDoc(collection(db, "notifications"), { uid, title: f.title.value, body: f.body.value, createdAt: serverTimestamp() })));
+    f.reset();
+  });
+};
+
+if (self.firebaseConfig.apiKey === "YOUR_API_KEY") say("Setup needed: add your Firebase keys inside this file.");
+</script>
+</body>
+</html>
